@@ -192,10 +192,41 @@ export function intensityLevel(total, thresholds) {
 }
 
 /**
+ * The model a usage key names.
+ *
+ * The Host keys its buckets by `provider/model`, and one model can arrive
+ * through several routes — the same plan under two keys, or a plan and a
+ * relay. The list is about the model, not the plan it was bought on, so the
+ * route is dropped and the rows of one model merge. Some vendors name their
+ * models `org/name`; the org is dropped too, because a model reads as its
+ * own name.
+ *
+ * @param {string} key - the `provider/model` key of a bucket.
+ * @returns {string} the model name.
+ */
+export function modelOf(key) {
+  const routeAt = key.indexOf('/')
+  const modelId = routeAt < 0 ? key : key.slice(routeAt + 1)
+  const orgAt = modelId.lastIndexOf('/')
+  return orgAt < 0 ? modelId : modelId.slice(orgAt + 1)
+}
+
+/**
+ * The provider a usage key names.
+ *
+ * @param {string} key - the `provider/model` key of a bucket.
+ * @returns {string} the provider part, or an empty string.
+ */
+export function providerOf(key) {
+  const at = key.indexOf('/')
+  return at < 0 ? '' : key.slice(0, at)
+}
+
+/**
  * Aggregate the fetched day rows into the numbers the page shows.
  *
  * @param {object[]} days - the day rows from the host.
- * @param {string | undefined} model - the selected model key, if any.
+ * @param {string | undefined} model - the selected model, if any.
  * @returns {object} the totals, the day map and the per-model rows.
  */
 export function summarize(days, model) {
@@ -212,9 +243,12 @@ export function summarize(days, model) {
   for (const day of days) {
     let dayTotal = 0
     let dayCalls = 0
-    for (const [key, entry] of Object.entries(day.models ?? {})) {
+    for (const [routeKey, entry] of Object.entries(day.models ?? {})) {
+      const key = modelOf(routeKey)
       const entryTotal = (entry.input ?? 0) + (entry.output ?? 0) + (entry.cacheRead ?? 0) + (entry.cacheWrite ?? 0)
-      const row = models.get(key) ?? { key, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, total: 0 }
+      const row = models.get(key) ?? { key, providers: [], input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, total: 0 }
+      const provider = providerOf(routeKey)
+      if (provider !== '' && !row.providers.includes(provider)) row.providers.push(provider)
       row.input += entry.input ?? 0
       row.output += entry.output ?? 0
       row.cacheRead += entry.cacheRead ?? 0

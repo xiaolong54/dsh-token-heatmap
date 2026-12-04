@@ -147,6 +147,9 @@ function SummaryCard(props) {
 /**
  * The per-model breakdown. Every row filters the heatmap to that model.
  *
+ * A row is one model, not one route: the same model bought on two plans is
+ * one row, and the routes behind it are only named on hover.
+ *
  * @param {object} props - the card props.
  * @returns {object} the card element.
  */
@@ -158,7 +161,7 @@ function ModelCard(props) {
     className: `thm-model${selected === row.key ? ' is-active' : ''}`,
     role: 'button',
     tabIndex: 0,
-    title: row.key,
+    title: row.providers !== undefined && row.providers.length > 0 ? row.providers.join(' · ') : undefined,
     onClick: () => onSelect(selected === row.key ? undefined : row.key),
     onKeyDown: event => {
       if (event.key === 'Enter' || event.key === ' ') {

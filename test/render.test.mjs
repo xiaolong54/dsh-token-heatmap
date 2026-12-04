@@ -55,6 +55,9 @@ const PAYLOAD = {
     { day: dayOfThisMonth(4), models: {
       'minimaxtoken/MiniMax-M3.1-Flash': { input: 2207770, output: 427619, cacheRead: 186480035, cacheWrite: 0, calls: 609 },
       'mini/MiniMax-M3.1-Flash': { input: 2982663, output: 1056300, cacheRead: 130642663, cacheWrite: 0, calls: 457 },
+      // A vendor that names its models `org/name`, reached through two routes.
+      'command/deepseek/deepseek-v4.1-flash-fast': { input: 1000, output: 200, cacheRead: 0, cacheWrite: 0, calls: 3 },
+      'commandcode/deepseek/deepseek-v4.1-flash-fast': { input: 500, output: 100, cacheRead: 0, cacheWrite: 0, calls: 2 },
     } },
   ],
 }
@@ -316,7 +319,19 @@ assert.ok(cardTexts.includes('MiniMax 套餐 · mini'), 'the shown plan is named
 assert.ok(cardTexts.some(value => /天后重置|小时后重置|分钟后重置/.test(value)), 'the windows say how long is left')
 
 assert.ok(texts.some(value => value.includes('Token')), 'the totals are shown')
-assert.ok(texts.some(value => value.includes('minimax-tokenplan/MiniMax-M3.1-Flash')), 'the model names are shown')
+assert.ok(texts.some(value => value.includes('MiniMax-M3.1-Flash')), 'the model names are shown')
+// One model is one row: the plans it was bought on are not part of its name.
+assert.ok(!texts.some(value => value.includes('minimaxtoken/')), 'the plan prefix is not shown')
+assert.ok(!texts.some(value => value.includes('minimax-tokenplan/')), 'the plan prefix is not shown')
+const flashRows = texts.filter(value => value === 'MiniMax-M3.1-Flash').length
+assert.equal(flashRows, 1, 'the same model on several plans is one row')
+assert.ok(texts.some(value => value === 'deepseek-flash'), 'a model name keeps its own shape')
+// A vendor that names its models `org/name` is shown by its own name, and the
+// two routes that carry it are one row.
+assert.ok(texts.some(value => value === 'deepseek-v4.1-flash-fast'), 'the org prefix is not part of the row name')
+assert.ok(!texts.some(value => value.includes('deepseek/deepseek-v4.1-flash-fast')), 'the org prefix is not shown')
+const flashFastRows = texts.filter(value => value === 'deepseek-v4.1-flash-fast').length
+assert.equal(flashFastRows, 1, 'two routes of one model are one row')
 
 console.log(`render test passed (${cells} cells, ${levels} shaded, ${empties} empty, ${monthTitles.length} months, plan switcher + bars rendered)`)
 
