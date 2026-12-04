@@ -1,4 +1,4 @@
-# @xiaolong54/dsh-token-heatmap
+# dsh-token-heat
 
 A dsh bundle that shows how many tokens the models on this machine spent,
 day by day, as a month-by-month heatmap — and how much of each coding plan
@@ -125,7 +125,7 @@ node build.mjs
 ### From npm (no build permission needed)
 
 ```sh
-npm add @xiaolong54/dsh-token-heatmap
+npm add dsh-token-heat
 ```
 
 The published tarball already carries the built client artifact, so nothing
@@ -152,7 +152,7 @@ spec it prints — for a Git source that key names the commit:
 ```yaml
 # pnpm-workspace.yaml in the dsh profile
 allowBuilds:
-  '@xiaolong54/dsh-token-heatmap@https://codeload.github.com/xiaolong54/dsh-token-heatmap/tar.gz/<commit>': true
+  'dsh-token-heat@https://codeload.github.com/xiaolong54/dsh-token-heatmap/tar.gz/<commit>': true
 ```
 
 Copy the key from the install error, then install again. Treat that

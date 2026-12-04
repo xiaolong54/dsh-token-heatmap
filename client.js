@@ -1,8 +1,8 @@
 /**
- * @xiaolong54/dsh-token-heatmap — generated Client module. Do not edit: run `node build.mjs`.
+ * dsh-token-heat — generated Client module. Do not edit: run `node build.mjs`.
  */
 window.__ModuleLoader__.load({
-  id: "@xiaolong54/dsh-token-heatmap",
+  id: "dsh-token-heat",
   factory(require) {
     const React = require('react')
     const h = React.createElement

@@ -37,7 +37,7 @@
   },
   "plugins": [
     {
-      "name": "@xiaolong54/dsh-token-heatmap",
+      "name": "dsh-token-heat",
       "title": {
         "en": "Token heatmap",
         "zh": "Token 热力图"
@@ -70,11 +70,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1796365035,
+          "publishTimestamp": 1796365038,
           "source": {
             "type": "git",
             "url": "https://github.com/xiaolong54/dsh-token-heatmap",
-            "commit": "fc719e13afd3fc55babc33e5e0ca051e567ec3de"
+            "commit": "068261db83a5c91b5290ea2370543c144e345409"
           },
           "engines": {
             "dsh": ">=0.2.2-rc.3"
