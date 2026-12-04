@@ -13,6 +13,13 @@ import { fileURLToPath } from 'node:url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 
+/** A day of the current month, so the heatmap of this month carries usage. */
+function dayOfThisMonth(day) {
+  const now = new Date()
+  const month = `${now.getMonth() + 1}`.padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${`${day}`.padStart(2, '0')}`
+}
+
 /** The Host's answer, taken from a real fold of this machine's sessions. */
 const PAYLOAD = {
   updatedAt: 1795496706688,
@@ -38,13 +45,14 @@ const PAYLOAD = {
       ],
     },
   ],
+  // The heatmap opens on the current month, so the days with usage belong to
+  // it; the older rows are the history behind the totals.
   days: [
     { day: '2026-09-01', models: { 'minimax/MiniMax-M2.7-highspeed': { input: 0, output: 45, cacheRead: 0, cacheWrite: 8102, calls: 1 } } },
     { day: '2026-09-05', models: { 'minimax/MiniMax-M3': { input: 293119, output: 91158, cacheRead: 12465590, cacheWrite: 0, calls: 138 } } },
-    { day: '2026-11-15', models: { 'minimax-tokenplan/MiniMax-M3.1-Flash': { input: 4125420, output: 995953, cacheRead: 274464111, cacheWrite: 0, calls: 904 } } },
-    { day: '2026-11-22', models: { 'deepseek-account/deepseek-flash': { input: 433732, output: 477509, cacheRead: 118420480, cacheWrite: 0, calls: 411 } } },
-    { day: '2026-11-23', models: { 'deepseek-account/deepseek-flash': { input: 164708, output: 177530, cacheRead: 101965568, cacheWrite: 0, calls: 267 } } },
-    { day: '2026-11-24', models: {
+    { day: dayOfThisMonth(2), models: { 'minimax-tokenplan/MiniMax-M3.1-Flash': { input: 4125420, output: 995953, cacheRead: 274464111, cacheWrite: 0, calls: 904 } } },
+    { day: dayOfThisMonth(3), models: { 'deepseek-account/deepseek-flash': { input: 433732, output: 477509, cacheRead: 118420480, cacheWrite: 0, calls: 411 } } },
+    { day: dayOfThisMonth(4), models: {
       'minimaxtoken/MiniMax-M3.1-Flash': { input: 2207770, output: 427619, cacheRead: 186480035, cacheWrite: 0, calls: 609 },
       'mini/MiniMax-M3.1-Flash': { input: 2982663, output: 1056300, cacheRead: 130642663, cacheWrite: 0, calls: 457 },
     } },
@@ -118,7 +126,9 @@ let captured = null
 globalThis.window = { __ModuleLoader__: { load: definition => { captured = definition } } }
 globalThis.fetch = async () => ({ ok: true, json: async () => PAYLOAD })
 const artifact = readFileSync(join(root, 'client.js'), 'utf8')
-// eslint-disable-next-line no-new-func
+// `client.js` is this repository's own build output: it is a browser module,
+// not an importable one, so the test evaluates it here. It reaches only the
+// module loader and the React shim; it opens no file and no socket.
 new Function('require', 'window', artifact)(id => {
   if (id === 'react') return shim.React
   throw new Error(`unexpected module ${id}`)

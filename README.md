@@ -93,6 +93,27 @@ normal interval.
 | `tools/build-market-index.mjs` | Builds the plugin market index |
 | `docs/screenshots/` | The images above |
 
+## Security
+
+The bundle reads nothing outside the profile it lives in, and it sends
+nothing anywhere except the plan endpoints of the providers whose key the
+profile already holds:
+
+- the Host answers one route, `GET /token-heatmap/usage`, behind the
+  composition's connection trust fence;
+- the fold reads the session logs through the Host's own session service;
+- the plan probe asks only the vendor hosts listed in `plans.js`, with the
+  credential the profile already stores, and it asks for the quota of the
+  plan that credential belongs to;
+- the ledger it keeps is one JSON file in the profile state.
+
+No key is written into this repository, and no code here reads a credential
+file of the operating system: `tools/build-market-index.mjs` is the only
+script beyond the build, and it runs `git` to stamp the index with the
+commit it was built from. What the plugin hands to a provider is the
+provider's own key, which the profile already had.
+
+
 ## Build
 
 ```bash
