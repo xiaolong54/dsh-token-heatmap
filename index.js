@@ -17,7 +17,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { probePlans, configuredRoutes, routeSignature } from './plans.js'
+import { probePlans, configuredRoutes, routeSignature, mergePlans } from './plans.js'
 
 /** Cordis function-plugin name. */
 export const name = 'token-heatmap'
@@ -304,21 +304,16 @@ function createPlanProbe(ctx, ledger) {
    * Ask the providers once and keep the rows that answer.
    *
    * A route that stopped answering keeps its last known row, but the row is
-   * marked as the last known one so the browser can say so.
+   * marked as the last known one so the browser can say so. A route the user
+   * removed from the profile is gone from the rows: its plan is not part of
+   * the machine any more, and a row with old numbers would say otherwise.
    *
    * @returns {Promise<void>} after the plan rows settled.
    */
   const run = async () => {
     try {
       const answer = await probePlans(ctx)
-      // A provider that did not answer keeps its last known row.
-      const merged = new Map(ledger.plans.map(plan => [plan.id, plan]))
-      for (const row of answer.plans) merged.set(row.id, { ...row, stale: false })
-      for (const routeId of answer.failed) {
-        const known = merged.get(`plan-${routeId}`)
-        if (known !== undefined) merged.set(known.id, { ...known, stale: true })
-      }
-      ledger.plans = [...merged.values()]
+      ledger.plans = mergePlans(ledger.plans, answer)
       ledger.plansAt = Date.now()
       await saveLedger(ledger, ledger.path)
     } catch {

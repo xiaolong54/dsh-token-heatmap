@@ -161,15 +161,17 @@ assert.equal(payload.plans[0].id, 'plan-mini')
 assert.equal(payload.plans[0].windows[0].remaining, 60)
 assert.equal(payload.plansReady, true, 'the Host already looked for plans')
 
-// Now the provider answers: its row joins the restored ones.
+// Now the provider answers: its row joins the restored ones. The restored row
+// belongs to a route that is not configured any more, so the probe drops it:
+// the machine is not on that plan any more.
 answerAll({ ok: true, json: async () => MINIMAX_ANSWER })
 await settle()
 
 const fresh = await readRoute(handler)
-assert.equal(fresh.plans.length, 2, 'the answered provider added its row')
-assert.equal(fresh.plans[1].id, 'plan-minimax')
-assert.equal(fresh.plans[1].windows[0].remaining, 50)
-assert.equal(fresh.plans[1].windows[1].remaining, 80)
+assert.equal(fresh.plans.length, 1, 'the row of the route that is gone is gone')
+assert.equal(fresh.plans[0].id, 'plan-minimax')
+assert.equal(fresh.plans[0].windows[0].remaining, 50)
+assert.equal(fresh.plans[0].windows[1].remaining, 80)
 
 // --- A machine that never ran the plugin: no ledger, no plan rows yet ---
 

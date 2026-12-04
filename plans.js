@@ -56,18 +56,27 @@ function usedWindow({ key, name, used, resetsAt, detail }) {
 /**
  * The configured routes of the llm-pi-ai provider.
  *
+ * A route the user removed from the profile is gone from here, so the Host
+ * knows that the plan of that route is not part of the machine any more.
+ *
  * @param {object} ctx - the Host plugin context.
- * @returns {object[]} the configured routes.
+ * @returns {object[] | null} the configured routes, or null when the Host
+ *   cannot read the configuration and therefore does not know the route set.
  */
 export function configuredRoutes(ctx) {
   const editor = ctx.get('configEditor')
-  if (editor === undefined) return []
-  const rows = editor.configuration()
-  const row = rows.find(entry => entry.entry?.options?.id === 'llm-pi-ai')
-  if (row === undefined) return []
-  const inherited = row.inherited?.providers ?? {}
-  const override = row.override?.providers ?? {}
-  return Object.entries({ ...inherited, ...override }).map(([id, profile]) => ({ id, ...profile }))
+  if (editor === undefined) return null
+  try {
+    const rows = editor.configuration()
+    const row = rows.find(entry => entry.entry?.options?.id === 'llm-pi-ai')
+    if (row === undefined) return null
+    const inherited = row.inherited?.providers ?? {}
+    const override = row.override?.providers ?? {}
+    return Object.entries({ ...inherited, ...override }).map(([id, profile]) => ({ id, ...profile }))
+  } catch {
+    // A configuration the Host cannot read leaves the route set unknown.
+    return null
+  }
 }
 
 /**
@@ -647,10 +656,12 @@ export async function routePlan(route, credential) {
  * the Host knows that the plan rows it holds are out of date even when they
  * are still young.
  *
- * @param {object[]} routes - the configured routes.
+ * @param {object[] | null} routes - the configured routes, or null when the
+ *   Host cannot read the configuration.
  * @returns {string} the fingerprint.
  */
 export function routeSignature(routes) {
+  if (!Array.isArray(routes)) return ''
   return routes
     .map(route => `${route.id}|${route.baseURL ?? ''}|${route.apiKeyEnv ?? ''}`)
     .sort()
@@ -661,14 +672,17 @@ export function routeSignature(routes) {
  * The plans of every route that answers.
  *
  * The result names the routes that stopped answering, so the Host can say
- * that a row is the last known one instead of passing it off as fresh.
+ * that a row is the last known one instead of passing it off as fresh. It
+ * also names the routes the Host asked, so a row of a route the user removed
+ * from the profile is dropped instead of lingering with old numbers.
  *
  * @param {object} ctx - the Host plugin context.
- * @returns {Promise<{ plans: object[], failed: string[] }>} the plans and the
- *   routes that did not answer.
+ * @returns {Promise<{ plans: object[], failed: string[], routeIds: string[] | null }>}
+ *   the plans, the routes that did not answer, and the routes the Host asked.
  */
 export async function probePlans(ctx) {
   const routes = configuredRoutes(ctx)
+  if (routes === null) return { plans: [], failed: [], routeIds: null }
   const probed = await Promise.all(routes.map(async (route) => {
     const credential = await routeCredential(ctx, route)
     if (credential === null) return { route, plan: null, failed: false }
@@ -678,5 +692,39 @@ export async function probePlans(ctx) {
   return {
     plans: probed.filter(row => row.plan !== null).map(row => row.plan),
     failed: probed.filter(row => row.failed).map(row => row.route.id),
+    routeIds: routes.map(route => route.id),
   }
+}
+
+/**
+ * The plan rows the Host keeps after a probe.
+ *
+ * A route that answered brings a fresh row. A route that stopped answering
+ * keeps its last known row, marked as the last known one. Every other row is
+ * dropped: the route behind it is gone from the profile, or it has no
+ * credential any more, so the machine is not on that plan any more.
+ *
+ * @param {object[]} known - the rows the Host holds.
+ * @param {object} answer - what the probe found.
+ * @param {object[]} answer.plans - the rows the providers answered with.
+ * @param {string[]} answer.failed - the routes that stopped answering.
+ * @param {string[] | null} answer.routeIds - the routes the Host asked, or
+ *   null when the route set could not be read.
+ * @returns {object[]} the rows to keep.
+ */
+export function mergePlans(known, answer) {
+  const kept = new Map()
+  for (const row of answer.plans) kept.set(row.id, { ...row, stale: false })
+  for (const routeId of answer.failed) {
+    const previous = known.find(row => row.id === `plan-${routeId}`)
+    if (previous !== undefined) kept.set(previous.id, { ...previous, stale: true })
+  }
+  // A route set the Host could not read leaves the rows alone: the Host does
+  // not know that a route is gone, so it does not drop that route's row.
+  if (answer.routeIds === null) {
+    for (const row of known) {
+      if (!kept.has(row.id)) kept.set(row.id, row)
+    }
+  }
+  return [...kept.values()]
 }

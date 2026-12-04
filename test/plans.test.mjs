@@ -14,6 +14,7 @@ import {
   parseMinimaxWindows,
   parseOpencodeWindows,
   familyOrigins,
+  mergePlans,
   planFamily,
   routeSignature,
   windowLabel,
@@ -193,6 +194,35 @@ const after = routeSignature([
 ])
 assert.notEqual(before, after, 'a new route changes the fingerprint')
 assert.equal(routeSignature([]), '')
+
+// The rows the Host keeps after a probe: the route the user removed from the
+// profile loses its row, a route that stopped answering keeps its last known
+// row, and a route set the Host could not read leaves every row alone.
+const knownRows = [
+  { id: 'plan-mini', provider: 'mini', windows: [{ key: 'interval', used: 40 }] },
+  { id: 'plan-command', provider: 'command', windows: [{ key: '5h', used: 90 }] },
+]
+const answered = mergePlans(knownRows, {
+  plans: [{ id: 'plan-mini', provider: 'mini', windows: [{ key: 'interval', used: 10 }] }],
+  failed: [],
+  routeIds: ['mini'],
+})
+assert.equal(answered.length, 1, 'the row of the route that is gone is gone')
+assert.equal(answered[0].id, 'plan-mini')
+assert.equal(answered[0].windows[0].used, 10, 'the answered route is fresh')
+assert.equal(answered[0].stale, false)
+
+const stopped = mergePlans(knownRows, {
+  plans: [],
+  failed: ['command'],
+  routeIds: ['mini', 'command'],
+})
+assert.equal(stopped.length, 1, 'the route that stopped answering keeps its row')
+assert.equal(stopped[0].id, 'plan-command')
+assert.equal(stopped[0].stale, true, 'the row says it is the last known result')
+
+const unreadable = mergePlans(knownRows, { plans: [], failed: [], routeIds: null })
+assert.equal(unreadable.length, 2, 'an unknown route set drops nothing')
 
 assert.equal(windowLabel('week'), '周窗口')
 assert.equal(windowLabel('month'), '月窗口')
