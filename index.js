@@ -22,8 +22,14 @@ import { probePlans, configuredRoutes, routeSignature, mergePlans } from './plan
 /** Cordis function-plugin name. */
 export const name = 'token-heatmap'
 
-/** The route carrier, the trust fence guarding it, and the session corpus. */
-export const inject = ['webServer', 'connection', 'sessionQuery']
+/**
+ * The route carrier and the session corpus.
+ *
+ * The route carries no authentication of its own: the Web server admits a
+ * signed-in caller before the handler runs, so the plugin never reads a
+ * credential.
+ */
+export const inject = ['webServer', 'sessionQuery']
 
 /** The route the browser reads. */
 const USAGE_PATH = '/token-heatmap/usage'
@@ -364,13 +370,11 @@ function registerUsageRoute(ctx, ledger, refresher, probe) {
   return ctx.webServer.register({
     kind: 'exact',
     path: USAGE_PATH,
+    // Every route requires a signed-in caller unless it says otherwise, and
+    // the browser is such a caller; the Web server hands the admitted peer to
+    // the handler, which owns no credential check of its own.
+    auth: 'required',
     handler: async (req, res) => {
-      const rejection = ctx.connection.requestRejection(req)
-      if (rejection !== undefined) {
-        res.statusCode = rejection
-        res.end()
-        return
-      }
       if (req.method !== 'GET') {
         res.statusCode = 405
         res.setHeader('allow', 'GET')
@@ -392,7 +396,7 @@ function registerUsageRoute(ctx, ledger, refresher, probe) {
       // Stale rows are refreshed in the background, so the next read is fresh.
       void probe.ensureFresh(PLAN_STALE_MS)
     },
-  }, `token-heatmap: GET ${USAGE_PATH}`)
+  })
 }
 
 /**

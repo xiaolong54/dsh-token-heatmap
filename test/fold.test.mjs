@@ -65,7 +65,6 @@ async function readRoute(handler) {
 function fakeServices(capture) {
   return {
     sessionQuery,
-    connection: { requestRejection: () => undefined },
     webServer: { register: route => { capture(route) } },
     effect: fn => fn(),
     get: name => {
@@ -132,9 +131,13 @@ async function answerAllRounds(response) {
   }
 }
 
-let handler
-apply(fakeServices(route => { handler = route.handler }))
-assert.equal(typeof handler, 'function', 'the route handler was registered')
+let registered
+apply(fakeServices(route => { registered = route }))
+assert.equal(typeof registered?.handler, 'function', 'the route handler was registered')
+// The Web server admits the caller; the handler owns no credential check, so
+// the route asks for exactly that admission instead of reading the request.
+assert.equal(registered.auth, 'required', 'the route requires a signed-in caller')
+const handler = registered.handler
 
 // The fold runs in the background; give it a moment to land.
 await settle()
@@ -178,8 +181,9 @@ assert.equal(fresh.plans[0].windows[1].remaining, 80)
 process.env.DSH_PROFILE_DIR = mkdtempSync(join(tmpdir(), 'dsh-token-heatmap-'))
 
 pending = []
-let handlerFresh
-apply(fakeServices(route => { handlerFresh = route.handler }))
+let registeredFresh
+apply(fakeServices(route => { registeredFresh = route }))
+const handlerFresh = registeredFresh.handler
 await settle()
 
 const empty = await readRoute(handlerFresh)
