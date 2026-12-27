@@ -120,6 +120,11 @@ provider's own key, which the profile already had.
 node build.mjs
 ```
 
+## Compatibility
+
+Version 0.3.0 requires DSH `^0.4.0-rc.1` and is tested against DSH
+`0.4.0-rc.1`. Version 0.2.0 remains the choice for DSH 0.3.x.
+
 ## Install
 
 ### From npm (no build permission needed)
@@ -169,6 +174,8 @@ dsh plugin --profile desktop add github:xiaolong54/dsh-token-heatmap
 ```sh
 git commit -am "…"
 node tools/build-market-index.mjs   # rewrites docs/market/index.json with the new commit
+git add docs/market/index.json
+git commit -m "Rebuild the market index"
 git push
 ```
 
