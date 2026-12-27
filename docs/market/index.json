@@ -69,15 +69,15 @@
       },
       "versions": [
         {
-          "version": "0.2.0",
-          "publishTimestamp": 1797161948,
+          "version": "0.3.0",
+          "publishTimestamp": 1798354835,
           "source": {
             "type": "git",
             "url": "https://github.com/xiaolong54/dsh-token-heatmap",
-            "commit": "e33d5f5b9a9c62e3a01f86a67c535d20137f0994"
+            "commit": "7d84e56884294d44c238bf28ebfe790c05441092"
           },
           "engines": {
-            "dsh": "^0.3.0-rc.1"
+            "dsh": "^0.4.0-rc.1"
           }
         }
       ]
